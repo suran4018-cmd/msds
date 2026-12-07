@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MSDS 바로보기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, urgent but calm — read in 10 seconds next to a leaking tank
+   IDEA: a GHS warning label / tag that "opens" on the phone
+   PICTURE: red-diamond pictograms + signal word as the first thing seen
+   COLOUR and TYPE: label white, ink black, GHS red accent; Noto Sans KR heavy for names
+   LAYOUT: one narrow phone column; material tabs, label header, four blocks, full-MSDS button */
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f0,#141414);--card:light-dark(#fff,#1f1f1f);--ink:light-dark(#141414,#f1f1ef);--mute:light-dark(#5c5c58,#a9a9a4);--line:light-dark(#dedcd6,#333);--red:#d7141a;--redbg:light-dark(#fdecec,#3a1416)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:560px;margin:0 auto;padding:12px 14px 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);padding:4px 2px 10px}
+.top b{color:var(--ink);font-weight:700}
+.tag{display:inline-flex;align-items:center;gap:6px}
+.tag svg{width:18px;height:18px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.tabs a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-weight:700;font-size:15px}
+.tabs a[aria-current=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.tabs a:focus-visible,.btn:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.label{background:var(--card);border:3px solid var(--red);border-radius:14px;overflow:hidden}
+.head{padding:16px 16px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:start}
+.name{font-size:30px;line-height:1.1;font-weight:900;margin:0;text-wrap:balance}
+.sub{grid-column:1/-1;font-size:13px;color:var(--mute)}
+.sig{background:var(--red);color:#fff;font-weight:900;font-size:20px;padding:6px 14px;border-radius:8px;white-space:nowrap}
+.pics{display:flex;flex-wrap:wrap;gap:10px;padding:4px 16px 14px}
+.pic{display:flex;flex-direction:column;align-items:center;width:64px;font-size:12px;color:var(--mute);text-align:center;line-height:1.3}
+.pic svg{width:58px;height:58px}
+.where{margin:0 16px 14px;padding:8px 12px;border-radius:8px;background:var(--redbg);font-size:14px}
+.blk{border-top:1px solid var(--line);padding:14px 16px}
+.blk h2{font-size:17px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.blk h2 i{font-style:normal;display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);align-items:center;justify-content:center;font-size:13px}
+ul{margin:0;padding-left:20px}li{margin:3px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1.5px solid var(--ink);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:500}
+.chip.must{background:var(--ink);color:var(--bg)}
+.aid{display:grid;gap:8px}
+.aid div{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:8px}
+.aid b{font-weight:700}
+.note{margin-top:8px;font-size:14px;color:var(--mute)}
+.warn{margin-top:8px;padding:8px 12px;border-left:4px solid var(--red);background:var(--redbg);font-size:14px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;margin:14px 0 0;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none;font-size:16px}
+.foot{margin-top:14px;font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:no-preference){.label{animation:in .35s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <span class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 9a9 9 0 0 1 0 6M9 7a12 12 0 0 1 0 10M13 5a15 15 0 0 1 0 14"/></svg><b>MSDS 바로보기</b></span>
+    <span>남제주빛드림본부</span>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="물질 선택"></nav>
+  <main id="card"></main>
+  <p class="foot">발표 시연용 예시 화면입니다. 요약 내용은 공급사 MSDS에서 발췌했으며, 실제 현장 비치본을 대신하지 않습니다.</p>
+</div>
+<script>
+{
+const D='<path d="M50 4 96 50 50 96 4 50Z" fill="#fff" stroke="#d7141a" stroke-width="7" stroke-linejoin="round"/>';
+const G={
+flame:['인화성','<path d="M50 72C38 72 32 64 34 54C35 48 40 45 40 37C45 41 46 46 45 50C49 45 51 37 48 26C58 32 65 43 64 55C66 51 65 46 64 43C70 50 69 63 63 68C60 71 55 72 50 72Z" fill="#111"/><rect x="30" y="74" width="40" height="5" fill="#111"/>'],
+oxid:['산화성','<path d="M50 58C40 58 35 52 36 45C37 40 41 37 41 31C45 34 46 38 45 41C48 37 50 31 48 22C56 27 61 35 61 44C63 41 62 38 61 35C66 41 66 50 62 54C59 57 55 58 50 58Z" fill="#111"/><circle cx="50" cy="63" r="10" fill="#fff" stroke="#111" stroke-width="6"/><rect x="30" y="77" width="40" height="5" fill="#111"/>'],
+gas:['고압가스','<g transform="rotate(-30 50 56)"><rect x="24" y="48" width="44" height="18" rx="9" fill="#111"/><rect x="67" y="52" width="7" height="10" fill="#111"/><rect x="74" y="50" width="4" height="14" rx="1" fill="#111"/></g>'],
+corr:['부식성','<g fill="#111"><rect x="36" y="16" width="8" height="24" rx="2" transform="rotate(-25 40 28)"/><rect x="56" y="16" width="8" height="24" rx="2" transform="rotate(25 60 28)"/><circle cx="44" cy="45" r="2.2"/><circle cx="44" cy="52" r="2.2"/><circle cx="56" cy="45" r="2.2"/><circle cx="56" cy="52" r="2.2"/><path d="M33 72V60h3v4h2v-6h3v6h2v-5h3v13z"/><path d="M53 62h7l2 4 2-4h3v10H53z"/><rect x="30" y="74" width="40" height="5"/></g>'],
+skull:['급성 독성','<g fill="#111"><path d="M31 50l38 22M69 50L31 72" stroke="#111" stroke-width="6" stroke-linecap="round"/><circle cx="30" cy="48" r="4"/><circle cx="70" cy="48" r="4"/><circle cx="30" cy="74" r="4"/><circle cx="70" cy="74" r="4"/><path d="M50 18c-11 0-18 8-18 17 0 6 3 10 7 12v7h22v-7c4-2 7-6 7-12 0-9-7-17-18-17z"/></g><circle cx="43" cy="36" r="5" fill="#fff"/><circle cx="57" cy="36" r="5" fill="#fff"/><path d="M48 46l2-4 2 4z" fill="#fff"/><path d="M45 50v4M50 50v4M55 50v4" stroke="#fff" stroke-width="1.5"/>'],
+env:['수생환경','<g fill="#111" stroke="#111"><path d="M28 74h44" stroke-width="3"/><path d="M38 73V34M38 44l-8-8M38 50l9-9M38 58l-7-5M38 38l5-6" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M46 64c6-8 16-9 23-3l6-5v14l-6-5c-7 6-17 5-23-1z" stroke="none"/><path d="M52 61l3 3M55 61l-3 3" stroke="#fff" stroke-width="1.3"/></g>'],
+excl:['경고','<rect x="45" y="24" width="10" height="36" rx="4" fill="#111"/><circle cx="50" cy="71" r="6" fill="#111"/>']
+};
+const M=[
+{id:'nh3',tab:'암모니아',name:'암모니아 (무수)',cas:'NH₃ · CAS 7664-41-7',ver:'에어리퀴드코리아 MSDS · 최종 개정 2026.06.08',where:'부착 위치(예시): 암모니아 저장 탱크, 저장소 출입구',
+ pics:['flame','gas','corr','skull','env'],
+ haz:['극인화성 가스 (H220)','고압가스: 가열하면 폭발할 수 있음 (H280)','피부에 심한 화상과 눈 손상 (H314)','흡입하면 유독함 (H331)','수생생물에 매우 유독함 (H400·H410)'],
+ hazNote:'노출기준 TWA 25 ppm · STEL 35 ppm. 기화하면 부피가 크게 늘어 밀폐 설비 압력이 오름.',
+ ppe:[['화학물질용 보호장갑',1],['보호복',1],['고글 + 보안면',1],['누출 시 자급식 공기호흡기',1],['누출 시 화학 방호복',0]],
+ ppeNote:'세안기·안전 샤워를 바로 쓸 수 있게 둠',
+ aid:[['눈','즉시 15분 이상 물로 씻음. 콘택트렌즈는 가능하면 빼고 계속 씻음. 즉시 의사 호출'],['피부','오염된 옷을 즉시 벗기고 15분 이상 물로 씻음. 즉시 의사 호출'],['흡입','신선한 공기로 옮겨 호흡이 편한 자세로 안정·보온. 호흡이 멈추면 심폐소생술, 의사 호출']],
+ spill:['불필요한 인원 대피, 바람이 불어오는 쪽(풍상)에 위치','점화원 제거, 화염·스파크 금지, 환기','안전이 확인되지 않은 곳은 자급식 호흡장치 + 화학 방호복 착용 후 진입','안전하게 할 수 있으면 누출 차단, 농도 감시'],
+ spillWarn:'',
+ url:'https://kr.airliquide.com/sites/al_kr/files/2026-06/nh3.pdf'},
+{id:'c2h2',tab:'아세틸렌',name:'아세틸렌',cas:'C₂H₂ · CAS 74-86-2 · 용접·절단용',ver:'린데코리아 MSDS · 최종 개정 2025.11.27',where:'부착 위치(예시): 용접용 가스 용기 보관대',
+ pics:['flame','gas','excl'],
+ haz:['극인화성 가스 (H220)','고압가스: 가열하면 폭발할 수 있음 (H280)','졸음 또는 현기증을 일으킬 수 있음 (H336)'],
+ hazNote:'국내 노출기준 해당 없음. 공기 중 산소를 밀어내 밀폐 공간에서 질식 위험.',
+ ppe:[['밀폐형 보안경',1],['화학물질용 안전장갑',1],['화학물질용 보호복',1],['산소 19.5% 미만: 송기마스크·자급식 호흡보호구',0]],
+ ppeNote:'',
+ aid:[['흡입','깨끗한 공기로 옮김. 호흡이 없으면 인공호흡, 호흡이 힘들면 산소 공급. 긴급 의료조치'],['피부','오염된 옷·신발을 벗김. 화상은 찬물로 오래 식히되 피부에 붙은 옷은 떼지 않음'],['눈','긴급 의료조치를 받음']],
+ spill:['모든 점화원 제거, 열·화염·스파크 접촉 금지','관계자 외 접근 금지, 위험 지역 격리','위험 없이 할 수 있으면 누출 중지, 물 분무로 증기 감소','밀폐 공간은 들어가기 전에 환기'],
+ spillWarn:'누출 가스에 불이 붙었을 때 누출을 즉시 멈출 수 없으면 불을 끄지 말고 타도록 둠',
+ url:'https://assets.linde.com/-/media/global/apac/south-korea/resource-library/msds/10-p032.pdf'},
+{id:'o2',tab:'산소',name:'산소 (압축가스)',cas:'O₂ · CAS 7782-44-7 · 용접·절단용',ver:'린데코리아 MSDS · 최종 개정 2026.02.10',where:'부착 위치(예시): 용접용 가스 용기 보관대',
+ pics:['oxid','gas'],
+ haz:['화재를 일으키거나 강렬하게 함: 산화제 (H270)','고압가스: 가열하면 폭발할 수 있음 (H280)'],
+ hazNote:'산소가 많은 곳에서는 정전기·스파크만으로도 급격히 연소함.',
+ ppe:[['보안경·보안면',1],['화학물질용 안전장갑',1],['보호복·안전화',1],['산소 부족·밀폐 공간: 송기마스크',0]],
+ ppeNote:'그리스·오일 묻은 장갑·공구로 취급하지 않음',
+ aid:[['흡입','맑은 공기가 있는 곳으로 옮기고 즉시 의사의 진찰을 받음'],['눈·피부','예견되는 특정 위험은 없음. 이상이 있으면 의사 진찰'],['치료','특별한 해독제 없음, 증상에 따라 치료']],
+ spill:['열·화염·스파크 등 점화원 접촉 금지','위험 지역에서 모든 인원 대피, 관계인 외 출입 금지','위험 없이 할 수 있으면 누출 중지','톱밥 등 가연성 물질로 처리하지 않음, 밀폐 공간은 출입 전 환기'],
+ spillWarn:'그리스·오일 등 가연물과 분리 보관(6.1 m 이상 또는 방호벽), 밸브는 천천히 열고 압축공기 대용 사용 금지',
+ url:'https://assets.linde.com/-/media/global/apac/south-korea/resource-library/msds/2026-version/21.pdf'}
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const tabs=document.getElementById('tabs'),card=document.getElementById('card');
+function show(){
+  const id=(location.hash||'#nh3').slice(1);const m=M.find(x=>x.id===id)||M[0];
+  tabs.innerHTML=M.map(x=>`<a href="#${x.id}" aria-current="${x.id===m.id}">${esc(x.tab)}</a>`).join('');
+  card.innerHTML=`<article class="label">
+   <div class="head"><h1 class="name">${esc(m.name)}</h1><span class="sig">위험</span><div class="sub">${esc(m.cas)}<br>${esc(m.ver)}</div></div>
+   <div class="pics">${m.pics.map(k=>`<div class="pic"><svg viewBox="0 0 100 100" role="img" aria-label="${G[k][0]}">${D}${G[k][1]}</svg>${G[k][0]}</div>`).join('')}</div>
+   <div class="where">${esc(m.where)}</div>
+   <section class="blk"><h2><i>1</i>유해성</h2><ul>${m.haz.map(h=>`<li>${esc(h)}</li>`).join('')}</ul><p class="note">${esc(m.hazNote)}</p></section>
+   <section class="blk"><h2><i>2</i>필수 보호구</h2><div class="chips">${m.ppe.map(([t,b])=>`<span class="chip${b?' must':''}">${esc(t)}</span>`).join('')}</div>${m.ppeNote?`<p class="note">${esc(m.ppeNote)}</p>`:''}</section>
+   <section class="blk"><h2><i>3</i>응급조치</h2><div class="aid">${m.aid.map(([k,v])=>`<div><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join('')}</div></section>
+   <section class="blk"><h2><i>4</i>누출 시 조치</h2><ul>${m.spill.map(h=>`<li>${esc(h)}</li>`).join('')}</ul>${m.spillWarn?`<div class="warn">${esc(m.spillWarn)}</div>`:''}</section>
+  </article>
+  <a class="btn" href="${esc(m.url)}" target="_blank" rel="noopener">전체 MSDS 보기 (16개 항목)</a>`;
+  window.scrollTo(0,0);
+}
+addEventListener('hashchange',show);show();
+}
+</script>
+</body>
+</html>
